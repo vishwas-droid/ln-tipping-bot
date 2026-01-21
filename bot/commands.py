@@ -1,28 +1,37 @@
-from db.store import get_balance, add_balance
-from lightning.invoice import create_invoice, invoice_to_string
+# bot/commands.py
 
-def setup(bot):
+from discord.ext import commands
+from bot.dispatcher import CommandDispatcher
+
+
+def setup(bot: commands.Bot):
+
+    @bot.command()
+    async def ping(ctx):
+        if not CommandDispatcher.rate_limit(ctx.author.id):
+            return await ctx.send("⏳ Slow down")
+
+        await CommandDispatcher.handle_ping(ctx)
+
+    @bot.command()
+    async def tip(ctx, amount: int = None):
+        if not CommandDispatcher.rate_limit(ctx.author.id):
+            return await ctx.send("⏳ Slow down")
+
+        if amount is None:
+            return await ctx.send("❌ Usage: `!tip <amount>`")
+
+        await CommandDispatcher.handle_tip(ctx, amount)
 
     @bot.command()
     async def balance(ctx):
-        bal = get_balance(str(ctx.author.id))
-        await ctx.send(f"Balance: {bal} sats")
+        if not CommandDispatcher.rate_limit(ctx.author.id):
+            return await ctx.send("⏳ Slow down")
 
-    @bot.command()
-    async def deposit(ctx, amount: int):
-        invoice = create_invoice(amount, f"deposit:{ctx.author.id}")
-        await ctx.send(invoice_to_string(invoice))
+        await CommandDispatcher.handle_balance(ctx)
 
-    @bot.command()
-    async def tip(ctx, user, amount: int):
-        sender = str(ctx.author.id)
-        receiver = user.strip("<@!>")
-
-        if get_balance(sender) < amount:
-            await ctx.send("Not enough balance")
-            return
-
-        add_balance(sender, -amount)
-        add_balance(receiver, amount)
-        await ctx.send(f"Sent {amount} sats ⚡")
+    # 👇 IMPORTANT: custom help command (NOT named "help")
+    @bot.command(name="helpme")
+    async def helpme(ctx):
+        await CommandDispatcher.handle_help(ctx)
 

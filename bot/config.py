@@ -1,0 +1,9 @@
+# bot/config.py
+
+COMMAND_PREFIX = "!"
+
+MIN_TIP_AMOUNT = 1
+MAX_TIP_AMOUNT = 1_000_000
+
+RATE_LIMIT_SECONDS = 3
+
